@@ -216,25 +216,33 @@ private val TealDark = Color(0xFF004D40)
 
 @Composable
 fun NetraTheme(content: @Composable () -> Unit) {
+    // Professional adaptive palette: follow Android's system light/dark setting.
+    // Keep both existing theme gates on the same accessible Netra design tokens.
     val dark = isSystemInDarkTheme()
-    val colors = if (RedesignGate.isOn()) {
-        if (dark) darkColorScheme(
-            primary = Color(0xFFFFB74D), onPrimary = Color(0xFF2B1700),
-            background = Color(0xFF0E1224), surface = Color(0xFF171C33), onSurface = Color(0xFFE8EAF6),
-            surfaceVariant = Color(0xFF232A47)
-        ) else lightColorScheme(
-            primary = Color(0xFF283593), onPrimary = Color.White,
-            background = Color(0xFFF4F5FB), surface = Color.White, onSurface = Color(0xFF1A1C2E),
-            surfaceVariant = Color(0xFFE3E6F5)
-        )
-    } else if (dark) darkColorScheme(
-        primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00201C),
-        background = Color(0xFF101414), surface = Color(0xFF182020), onSurface = Color(0xFFE0E6E4),
-        surfaceVariant = Color(0xFF22302E)
+    val colors = if (dark) darkColorScheme(
+        primary = Color(0xFF55C6D3),
+        onPrimary = Color(0xFF06242A),
+        secondary = Color(0xFF78AEE8),
+        onSecondary = Color(0xFF09213A),
+        background = Color(0xFF0B1422),
+        onBackground = Color(0xFFE8EFF6),
+        surface = Color(0xFF111F31),
+        onSurface = Color(0xFFE8EFF6),
+        surfaceVariant = Color(0xFF1B2D42),
+        onSurfaceVariant = Color(0xFFB4C4D3),
+        outline = Color(0xFF40566D)
     ) else lightColorScheme(
-        primary = Teal, onPrimary = Color.White,
-        background = Color(0xFFF3F7F6), surface = Color.White, onSurface = Color(0xFF16201E),
-        surfaceVariant = Color(0xFFE0EEEB)
+        primary = Color(0xFF087F91),
+        onPrimary = Color.White,
+        secondary = Color(0xFF236BA5),
+        onSecondary = Color.White,
+        background = Color(0xFFF3F6FA),
+        onBackground = Color(0xFF172638),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF172638),
+        surfaceVariant = Color(0xFFEDF2F7),
+        onSurfaceVariant = Color(0xFF536679),
+        outline = Color(0xFFB8C7D6)
     )
     MaterialTheme(colorScheme = com.prayagi.netraeco.festival.festiveScheme(colors), content = content)
 }
