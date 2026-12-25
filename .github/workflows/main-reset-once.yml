@@ -1,0 +1,23 @@
+name: One-off main reset
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA to set main to
+        required: true
+permissions:
+  contents: write
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Force main to the given commit
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          git init -q repo
+          cd repo
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "$SHA"
+          git push --force origin "FETCH_HEAD:refs/heads/main"
