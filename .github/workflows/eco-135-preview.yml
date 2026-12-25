@@ -61,8 +61,7 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p preview
-          cp app/build/outputs/theme-light.png preview/theme-light.png 2>/dev/null || true
-          cp app/build/outputs/theme-dark.png preview/theme-dark.png 2>/dev/null || true
+          cp app/build/outputs/theme-*.png preview/ 2>/dev/null || true
           cp app/build/outputs/apk/debug/app-debug.apk preview/NetraEco-1.3.5-debug.apk 2>/dev/null || true
           cp app/build/ci-diagnostics/android-build.log preview/android-build.log 2>/dev/null || true
           cp -r app/build/test-results/testDebugUnitTest preview/test-results 2>/dev/null || true
