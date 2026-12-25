@@ -56,7 +56,7 @@ jobs:
           mkdir -p app/build/full-suite-results
           cp app/build/test-results/testDebugUnitTest/*.xml app/build/full-suite-results/ || true
       - name: Render production brand header for visual review
-        run: gradle --no-daemon :app:testDebugUnitTest --tests com.prayagi.netraeco.BrandScreenshotTest --tests com.prayagi.netraeco.HumanSafetyHoldScreenTest --tests com.prayagi.netraeco.EcoSectionsTest --tests com.prayagi.netraeco.StorePreviewScreenTest -Droborazzi.test.record=true --stacktrace
+        run: gradle --no-daemon :app:testDebugUnitTest --tests com.prayagi.netraeco.BrandScreenshotTest --tests com.prayagi.netraeco.ThemeLookScreenshotTest --tests com.prayagi.netraeco.HumanSafetyHoldScreenTest --tests com.prayagi.netraeco.EcoSectionsTest --tests com.prayagi.netraeco.StorePreviewScreenTest -Droborazzi.test.record=true --stacktrace
       - name: Upload build log and test results
         if: always()
         uses: actions/upload-artifact@v7
@@ -68,6 +68,8 @@ jobs:
             app/build/full-suite-results/*.xml
             app/build/ci-diagnostics/android-build.log
             app/build/outputs/ecosystem-header.png
+            app/build/outputs/theme-*.png
+            app/build/outputs/apk/debug/*.apk
             app/build/outputs/human-safety-hold*.png
             app/build/outputs/eco-sections*.png
             app/build/outputs/community-*.png
