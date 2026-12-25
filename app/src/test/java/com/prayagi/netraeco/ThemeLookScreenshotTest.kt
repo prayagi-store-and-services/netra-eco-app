@@ -74,6 +74,7 @@ class ThemeLookScreenshotTest {
 
     @Test fun darkAppearanceShowsTheSameApps() {
         show(ThemeMode.Dark)
+        rule.onNodeWithTag("current-list").performScrollToKey("l-fixture")
         rule.onNodeWithText("Current Alpha").assertExists()
         rule.onNodeWithTag("current-list").performScrollToKey("section-controls")
         rule.onNodeWithText("Theme: Dark").assertExists()
