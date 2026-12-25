@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --netra-teal: #01875f;
+  --netra-teal-dark: #016849;
+  --netra-primary: #01875f;
+  --netra-on-primary: #ffffff;
+  --netra-bg: #f6f8f7;
+  --netra-surface: #ffffff;
+  --netra-on-surface: #1f2421;
+  --netra-on-surface-muted: #55615b;
+  --netra-surface-variant: #edf2ef;
+  --netra-border: #dbe3de;
+  --netra-error: #b3261e;
+}
+
+.dark {
+  --netra-primary: #4fd1a5;
+  --netra-on-primary: #042b1d;
+  --netra-bg: #111614;
+  --netra-surface: #1a211e;
+  --netra-on-surface: #ecf2ef;
+  --netra-on-surface-muted: #9eb0a7;
+  --netra-surface-variant: #232d29;
+  --netra-border: #2d3a34;
+  --netra-error: #f2b8b5;
+}
+
+.festive-theme {
+  --netra-primary: #b71c1c;
+  --netra-on-primary: #ffffff;
+  --netra-surface-variant: #ffe0b2;
+  --netra-border: #d7a27a;
+}
+
+.dark.festive-theme {
+  --netra-primary: #ffb300;
+  --netra-on-primary: #000000;
+  --netra-surface-variant: #3a1a14;
+  --netra-border: #7a2e1c;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--netra-bg);
+  color: var(--netra-on-surface);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes netra-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: netra-marquee 55s linear infinite;
+}
+
+.ticker-container:hover .ticker-track,
+.ticker-container:active .ticker-track,
+.ticker-paused .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -1,30 +1,36 @@
-# Netra Ecosystem (app)
+# Netra Ecosystem (Web)
 
-Browse released and planned Netra apps, read descriptions and release notes, view real screenshots, and use download/install/update controls. Android still asks before installing. Current and Future lists are separate; unavailable data is labelled.
+React + Vite + TypeScript web application rewritten from the Netra Ecosystem Android app (`prayagi-store-and-services/netra-eco-app` v1.3.4).
 
-App previews are screenshot-only. There is no in-app video player, video poster, tap-to-play or autoplay. Website videos are unchanged. This supersedes older video-preview descriptions.
+## Features
+- **Apps (Google Play Store–style)**: Browse released Netra apps from the live catalog (`projects.json` with cached and bundled fallback), see a live Play Protect–style verification strip, latest release spotlight, search and multi-category filters, festival banners, community links, and app requests.
+- **Netra Protect (Security Hub)**: Audit official catalog apps for trusted publisher identity, HTTPS GitHub release hosts, valid SHA-256 checksums, and Human Safety Hold status; check any app name, package ID, or download link against hacking tools, spyware, patchers, dual-use tools, and fake Netra lookalikes; inspect APK files locally (reading real `AndroidManifest.xml` permissions, dangerous combinations, signing entries, and SHA-256); and follow a guided Android phone scanning checklist.
+- **Pre-Install Permission Disclosure**: Clicking **Install** or **Update** anywhere in the store opens a Play-style permission and safety modal explaining each permission in plain English, its impact level, why the app uses it, and publisher verification status before downloading.
+- **Report Fake App / Hacking Tool**: Dedicated reporting flow with preview-before-send, FormSubmit delivery, copy-to-clipboard fallback, and daily rate limits—accessible from Netra Protect, App Details, and the pre-install modal.
+- **Future**: View planned Netra apps sorted by IST release target date with live ticking countdowns.
+- **Games**: Dedicated section separating current-catalog games from clearly labelled planned games (Ludo, Chess, Sudoku, Tic Tac Toe, Match-3).
+- **Roadmap**: Interactive schedule view with search, status filter (`All`, `In progress`, `Planned`, `Released`), app filter, live countdowns, and expandable status details.
+- **Updates**: Combines optional locally tracked installed versions (defaulting to `Unknown`) with the latest verified releases, expandable release notes, quick "Mark updated" controls, and reviewed APK downloads.
+- **Settings**: Consolidated Light / Dark / System theme switch, PWA install and offline cache controls, local installed-version tracker summary/reset, standalone APK SHA-256 verifier, and utilities (Time Speak Out via Web Speech API with Hindi/English and 11 PM–6 AM quiet hours, opt-in anonymous usage count, opt-in manual crash report preview/send/copy, and permissions overview).
+- **App Details**: Dedicated app page (`?app=<id>`) with version/size/min Android facts, optional local installed-version tracking, reviewed APK install, inline **Permissions before you install** breakdown, embedded client-side APK verifier, Report button, About, What's new, Data safety & privacy link, honest ratings state, next planned roadmap release countdown, community links, and screenshot-only previews (`media.json`).
+- **Offline PWA Support**: Installable web app with manifest, generated app icons, service worker runtime caching, `localStorage` catalog/roadmap/release caching, and an offline status indicator.
+- **Roadmap Ticker**: Scrolling black top ticker bar with pause-on-hover, a tap-to-open "Coming soon" schedule modal, and a shortcut to the full Roadmap tab.
+- **Social Row**: Original-color YouTube, Instagram, Facebook, X, and Telegram links with verified today-only IST post count badges (`social-posts.json`).
 
-Part of Netra Ecosystem: https://prayagi-store-and-services.github.io/netra-eco/
-Releases: https://github.com/prayagi-store-and-services/netra-eco-app/releases
+## Development
+```bash
+npm install
+npm run dev
+```
 
-## What's new in v1.3.0
-Compact browsing opens a dedicated detail page with version/size, About, What's new, privacy and honest rating state. Known installed apps with verified newer releases appear in Updates; Update all queues verified downloads and Android still confirms each install. Failed/unknown package checks never become Not installed. Charge has its independently verified signer pin. No new permission or all-app inventory scan. Optional conditional automatic updating is a separate unreleased PR, not in1.3.0. CI and rendered UI checks do not prove physical-device acceptance.
+## Build
+```bash
+npm run build
+```
 
-## What's new in v1.2.46
-Removed all in-app video preview paths and video metadata parsing. Screenshots retain display-sized decoding and a bounded cache. No new permission, dependency or network endpoint. Automated checks only, not phone-tested. See SECURITY.md for scope and limits.
-
-## Description maintenance
-Whenever shipped features or architecture change, update app/store/site/Eco descriptions, README and release notes to match verified behavior. Do not describe planned work as shipped or promise unmeasured battery savings.
-
-## v1.2.47 candidate (not released)
-Current release-time sorting, named available updates, observed new-app release notifications and Future target date/time ordering are under test. Notification delivery depends on Android permissions and background scheduling; not instant push. Manual self-update checks are removed in this candidate. Eco retains explicit download/install controls and Android confirmation.
-
-## Community links
-
-The Current tab includes five official Netra social profiles. Each released app card opens its own verified website, real community ratings/reviews, or a private contact form in a browser only after a tap. There is no automatic follow, rating prompt, reward, device identifier or new background upload. Only declared browser apps are eligible, preventing Eco app-link loops; if none exists, an error is shown. This uses an APP_BROWSER visibility query, not a new permission. Reviews are community submissions, not Google Play ratings. Phone model and any entered name or area are publicly stored; a copy is emailed through FormSubmit after the web form consent. Use the separate private contact form for private feedback. Private contact details are sent only through the website form after its separate consent; they are not public reviews. Browser/network failures do not imply a submission succeeded.
-
-## Unreleased Games section candidate
-Dedicated Games entry separates live catalog games (including KBC when supplied by the current catalog) from clearly labelled plans. Ludo includes planned Snakes & Ladders in the same app; Chess, Sudoku and original match-3 are separate planned apps. Tic Tac Toe is awaiting confirmation. Planned entries have no download/install, release date, package or release link. No new permission, endpoint, telemetry or dependency. Owner preview and green checks required before public release.
-
-## v1.3.2 candidate
-Games-section UI approved by the owner on 11 Nov 2026. VersionCode68 / versionName1.3.2 prepared; not released. Owner separately approved retaining HTTPS user-tap crash-send on 11 Nov 2026. File-level E2EE is backlog and is not claimed implemented.
+## Web Limitations
+- Web browsers cannot automatically inspect or scan apps already installed on your Android phone for privacy and sandboxing reasons. Use the **Netra Protect** checker for suspicious names/links/APKs, and run **Google Play Protect** inside the Play Store on your phone to scan installed apps.
+- Untracked apps stay honestly marked as `Unknown` unless you optionally record an installed version locally in your browser.
+- APK SHA-256 and `AndroidManifest.xml` inspection run entirely client-side in your browser with no file uploads.
+- Time Speak Out runs while this browser tab stays open (no background OS alarms).
+- Crash reports only capture unhandled JavaScript errors while using the web app.
