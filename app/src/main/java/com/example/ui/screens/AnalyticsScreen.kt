@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,8 +12,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,10 +28,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.AnalyticsRepository
 import com.example.data.CrashLog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +45,30 @@ fun AnalyticsScreen() {
     var selectedSeverity by remember { mutableStateOf("All") }
 
     val severities = listOf("All", "Critical", "High", "Medium", "Low")
+
+    // Live Logcat Stream State
+    var isLogcatStreaming by remember { mutableStateOf(true) }
+    val logcatLines = remember { mutableStateListOf(
+        "I/NetraEco: Application started successfully (v1.3.4)",
+        "D/BatterySentinel: Battery temperature 32.5 C, normal range",
+        "I/HumanSafety: USGS earthquake poll completed: 0 alerts within 200km",
+        "D/PrivacyGuard: Screen state ON, monitoring camera/mic usage"
+    ) }
+
+    LaunchedEffect(isLogcatStreaming) {
+        while (isLogcatStreaming && isActive) {
+            delay(2500)
+            val sampleLogs = listOf(
+                "I/NetraEco: Periodic catalog sync check executed",
+                "D/BatterySentinel: Charging state: USB connected, voltage 4120mV",
+                "W/PrivacyGuard: App requested camera access in background",
+                "I/KBC: Adaptive difficulty score calibrated successfully",
+                "D/Player: Media session active, audio focus acquired"
+            )
+            logcatLines.add(0, sampleLogs.random())
+            if (logcatLines.size > 25) logcatLines.removeAt(logcatLines.size - 1)
+        }
+    }
 
     val filteredLogs = remember(searchQuery, selectedSeverity) {
         AnalyticsRepository.crashLogs.filter { log ->
@@ -120,6 +153,73 @@ fun AnalyticsScreen() {
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // Live Logcat Stream Viewer Card
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Live Device Logcat Stream",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Row {
+                        IconButton(onClick = { isLogcatStreaming = !isLogcatStreaming }) {
+                            Icon(
+                                imageVector = if (isLogcatStreaming) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isLogcatStreaming) "Pause Stream" else "Resume Stream"
+                            )
+                        }
+                        IconButton(onClick = { logcatLines.clear() }) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Clear Logs")
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .background(Color(0xFF0F172A))
+                        .padding(10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        logcatLines.forEach { line ->
+                            Text(
+                                text = line,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                color = when {
+                                    line.startsWith("E/") -> Color(0xFFF87171)
+                                    line.startsWith("W/") -> Color(0xFFFBBF24)
+                                    line.startsWith("D/") -> Color(0xFF38BDF8)
+                                    else -> Color(0xFF34D399)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         // Interactive Crash Rate Trend Chart Card
         Card(
             modifier = Modifier.fillMaxWidth()
@@ -139,7 +239,6 @@ fun AnalyticsScreen() {
                 Spacer(modifier = Modifier.height(16.dp))
 
                 val primaryColor = MaterialTheme.colorScheme.primary
-                val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
 
                 Canvas(
                     modifier = Modifier

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,10 +31,14 @@ fun HomeScreen() {
     var selectedCategory by remember { mutableStateOf("All") }
     var selectedApp by remember { mutableStateOf<CatalogApp?>(null) }
     
-    // OTA Update Banner State
+    // OTA Update Banner & Batch Queue State
     var showOtaBanner by remember { mutableStateOf(true) }
     var downloadingAppId by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
+    var isBatchUpdating by remember { mutableStateOf(false) }
+    var batchProgress by remember { mutableFloatStateOf(0f) }
+    var batchStatusText by remember { mutableStateOf("") }
+    
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -65,6 +70,61 @@ fun HomeScreen() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
+        // Batch Update Queue Manager Card
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PlaylistAddCheck, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Batch OTA Update Queue",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                isBatchUpdating = true
+                                batchProgress = 0f
+                                batchStatusText = "Queuing 3 pending ecosystem updates..."
+                                delay(800)
+                                for (i in 1..10) {
+                                    delay(200)
+                                    batchProgress = i / 10f
+                                    batchStatusText = "Batch installing updates... ${(batchProgress * 100).toInt()}%"
+                                }
+                                batchStatusText = "Batch update completed successfully!"
+                                delay(1000)
+                                isBatchUpdating = false
+                            }
+                        },
+                        enabled = !isBatchUpdating
+                    ) {
+                        Text(if (isBatchUpdating) "Processing..." else "Update All (3)")
+                    }
+                }
+
+                if (isBatchUpdating) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    LinearProgressIndicator(progress = { batchProgress }, modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = batchStatusText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+        }
+
         // OTA Update Notification Banner
         if (showOtaBanner) {
             Card(
