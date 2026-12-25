@@ -279,6 +279,7 @@ fun NetraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Un
     )
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun EcoScreen(
     resumeKey: Int,
@@ -385,22 +386,23 @@ fun EcoScreen(
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            if (detailAppId == null) pageItem("section-tabs") {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!futureSelected && !gamesSelected && !updatesSelected) Button(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
-                    else OutlinedButton(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
-                    if (futureSelected && !gamesSelected) Button(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
-                    else OutlinedButton(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
-                    if (gamesSelected) Button(onClick = { gamesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
-                    else OutlinedButton(onClick = { gamesSelected = true; updatesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
-                }
-            }
-            if (detailAppId == null) pageItem("section-actions") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { updatesSelected = !updatesSelected; futureSelected = false; gamesSelected = false }) { Text(if (updatesSelected) "Back to store" else "Updates") }
-                    // Appearance choice: follow the device, or hold light or dark for this phone only.
-                    OutlinedButton(onClick = { onThemeModeChange(themeMode.next()) }, modifier = Modifier.testTag("theme-toggle")) {
-                        Text("Theme: " + themeMode.label, maxLines = 1)
+            if (detailAppId == null) stickyHeader(key = "section-controls-block") {
+                // The header scrolls away; the section tabs and the appearance control stay reachable.
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp)) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!futureSelected && !gamesSelected && !updatesSelected) Button(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
+                        else OutlinedButton(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
+                        if (futureSelected && !gamesSelected) Button(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
+                        else OutlinedButton(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
+                        if (gamesSelected) Button(onClick = { gamesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
+                        else OutlinedButton(onClick = { gamesSelected = true; updatesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { updatesSelected = !updatesSelected; futureSelected = false; gamesSelected = false }) { Text(if (updatesSelected) "Back to store" else "Updates") }
+                        // Appearance choice: follow the device, or hold light or dark for this phone only.
+                        OutlinedButton(onClick = { onThemeModeChange(themeMode.next()) }, modifier = Modifier.testTag("theme-toggle")) {
+                            Text("Theme: " + themeMode.label, maxLines = 1)
+                        }
                     }
                 }
             }
