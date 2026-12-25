@@ -61,16 +61,21 @@ class ThemeLookScreenshotTest {
     @Test fun lightAppearance() {
         show(ThemeMode.Light)
         shot("light")
+        rule.onNodeWithTag("current-list").performScrollToKey("l-fixture")
+        shot("light-list")
     }
 
     @Test fun darkAppearance() {
         show(ThemeMode.Dark)
         shot("dark")
+        rule.onNodeWithTag("current-list").performScrollToKey("l-fixture")
+        shot("dark-list")
     }
 
     @Test fun darkAppearanceShowsTheSameApps() {
         show(ThemeMode.Dark)
         rule.onNodeWithText("Current Alpha").assertExists()
+        rule.onNodeWithTag("current-list").performScrollToKey("section-controls")
         rule.onNodeWithText("Theme: Dark").assertExists()
     }
 
