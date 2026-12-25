@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -278,6 +279,7 @@ fun NetraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Un
     )
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun EcoScreen(
     resumeKey: Int,
@@ -366,36 +368,46 @@ fun EcoScreen(
         var ecoName by remember { mutableStateOf(NameGate.displayName(context)) }
         LaunchedEffect(Unit) { withContext(Dispatchers.IO) { NameGate.refresh(context) }; ecoName = NameGate.displayName(context) }
         val ownVersion = remember { try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (e: Exception) { null } ?: "Unavailable" }
-        EcoHeader(ecoName, ownVersion, clockNow)
         val todayCounts = if (socialOnline && SocialPosts.day(clockNow.toInstant()) == socialCountsDay) socialCounts else emptyMap()
-        SocialLogoRow(counts = todayCounts, modifier = Modifier.padding(horizontal = 16.dp).testTag("social-header"))
         val publishedVersions = (rows ?: emptyList()).mapNotNull { r -> r.latest?.let { r.app.id to it.versionName } }.toMap()
         val pendingRoadmap = roadmap?.let { Roadmap.pending(it, publishedVersions) }
-        TickerStrip(pendingRoadmap)
-        // Deepak (16 Oct): "Request a new app" sits next to the header. The header itself stays standard (name, version, date/time only), so this slim row lives directly under it.
-        Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            if (failed && rows == null) {
-                Text("Unavailable: could not load the app list. Check your internet connection and tap Check again.", color = MaterialTheme.colorScheme.error)
+        // Owner order (25 Dec): the header travels with the page instead of staying pinned, so the whole
+        // screen scrolls as one. These rows are the first items of every section list, drawn edge to edge.
+        val pageTop: LazyListScope.() -> Unit = {
+            item(key = "app-header") { EcoHeader(ecoName, ownVersion, clockNow) }
+            item(key = "social-header") { SocialLogoRow(counts = todayCounts, modifier = Modifier.testTag("social-header")) }
+            item(key = "ticker") { TickerStrip(pendingRoadmap) }
+            pageItem("page-status") {
+                if (failed && rows == null) {
+                    Text("Unavailable: could not load the app list. Check your internet connection and tap Check again.", color = MaterialTheme.colorScheme.error)
+                }
+                if (failed && rows != null) {
+                    Text("Could not refresh. Showing the last list that loaded.", style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(4.dp))
             }
-            if (failed && rows != null) {
-                Text("Could not refresh. Showing the last list that loaded.", style = MaterialTheme.typography.bodySmall)
-            }
-            Spacer(Modifier.height(4.dp))
-            if (detailAppId == null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!futureSelected && !gamesSelected && !updatesSelected) Button(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
-                else OutlinedButton(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
-                if (futureSelected && !gamesSelected) Button(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
-                else OutlinedButton(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
-                if (gamesSelected) Button(onClick = { gamesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
-                else OutlinedButton(onClick = { gamesSelected = true; updatesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
-            }
-            if (detailAppId == null) Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { updatesSelected = !updatesSelected; futureSelected = false; gamesSelected = false }) { Text(if (updatesSelected) "Back to store" else "Updates") }
-                // Appearance choice: follow the device, or hold light or dark for this phone only.
-                OutlinedButton(onClick = { onThemeModeChange(themeMode.next()) }, modifier = Modifier.testTag("theme-toggle")) {
-                    Text("Theme: " + themeMode.label, maxLines = 1)
+            if (detailAppId == null) stickyHeader(key = "section-controls-block") {
+                // The header scrolls away; the section tabs and the appearance control stay reachable.
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp)) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!futureSelected && !gamesSelected && !updatesSelected) Button(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
+                        else OutlinedButton(onClick = { futureSelected = false; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Current", maxLines = 1) }
+                        if (futureSelected && !gamesSelected) Button(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
+                        else OutlinedButton(onClick = { futureSelected = true; updatesSelected = false; gamesSelected = false }, modifier = Modifier) { Text("Future", maxLines = 1) }
+                        if (gamesSelected) Button(onClick = { gamesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
+                        else OutlinedButton(onClick = { gamesSelected = true; updatesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { updatesSelected = !updatesSelected; futureSelected = false; gamesSelected = false }) { Text(if (updatesSelected) "Back to store" else "Updates") }
+                        // Appearance choice: follow the device, or hold light or dark for this phone only.
+                        OutlinedButton(onClick = { onThemeModeChange(themeMode.next()) }, modifier = Modifier.testTag("theme-toggle")) {
+                            Text("Theme: " + themeMode.label, maxLines = 1)
+                        }
+                    }
                 }
             }
+        }
+        Column(Modifier.weight(1f)) {
             val sectionRows = if (futureSelected) emptyList() else rows ?: emptyList()
             val sectionUpcoming = if (futureSelected) upcoming else emptyList()
             val searching = query.isNotBlank()
@@ -408,39 +420,42 @@ fun EcoScreen(
             if (detailAppId != null) {
                 androidx.activity.compose.BackHandler(onBack = closeDetail)
                 LazyColumn(Modifier.weight(1f).testTag("handoff-app"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    item { OutlinedButton(onClick = closeDetail) { Text("Back to all apps") } }
-                    item { Text("App update page", style = MaterialTheme.typography.titleLarge) }
+                    pageTop()
+                    pageItem { OutlinedButton(onClick = closeDetail) { Text("Back to all apps") } }
+                    pageItem { Text("App update page", style = MaterialTheme.typography.titleLarge) }
                     val requestedRow = rows?.firstOrNull { it.app.id == detailAppId }
                     when {
-                        loading -> item { Text("Loading app details...") }
-                        failed -> item { Text("Unavailable: could not refresh app details. No download started."); OutlinedButton(onClick = { reload++ }) { Text("Check again") } }
-                        requestedRow == null -> item { Text("Unavailable: this app is not in the current catalog. No download started.") }
-                        else -> item { AppCard(requestedRow, pendingRoadmap, actionScope = screenScope, installActions = installActions) { reload++ } }
+                        loading -> pageItem { Text("Loading app details...") }
+                        failed -> pageItem { Text("Unavailable: could not refresh app details. No download started."); OutlinedButton(onClick = { reload++ }) { Text("Check again") } }
+                        requestedRow == null -> pageItem { Text("Unavailable: this app is not in the current catalog. No download started.") }
+                        else -> pageItem { AppCard(requestedRow, pendingRoadmap, actionScope = screenScope, installActions = installActions) { reload++ } }
                     }
                     item { SocialLogoRow(counts = todayCounts, modifier = Modifier.padding(horizontal = 16.dp).testTag("social-footer")) }
                 }
             } else if (gamesSelected) {
                 val gameRows = (rows ?: emptyList()).filter { GamesDirectory.isGame(it.app) }
                 LazyColumn(Modifier.weight(1f).testTag("games-list"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    item(key = "games-heading") { Column {
+                    pageTop()
+                    pageItem(key = "games-heading") { Column {
                         Text("Games", style = MaterialTheme.typography.headlineSmall)
                         Text("Released games and plans are separate. Planned games have no download or install action.", style = MaterialTheme.typography.bodyMedium)
                     } }
-                    item(key = "games-current") { Text("In the current catalog", style = MaterialTheme.typography.titleMedium) }
-                    if (loading) item { Text("Checking game catalog...") }
-                    else if (failed) item { Text("Game catalog could not be refreshed. Availability is unverified.") }
-                    else if (gameRows.isEmpty()) item { Text("No released games could be found in the loaded catalog.") }
-                    items(gameRows, key = { "game-" + it.app.id }) { row -> StoreBrowseRow(row, screenScope, installActions) { selectedAppId = row.app.id } }
-                    item(key = "games-planned") { Text("Planned games · not released", style = MaterialTheme.typography.titleMedium) }
-                    items(GamesDirectory.plansNotInCatalog(rows ?: emptyList()), key = { "game-plan-" + it.id }) { plan -> UpcomingCard(plan, emptyList()) }
+                    pageItem(key = "games-current") { Text("In the current catalog", style = MaterialTheme.typography.titleMedium) }
+                    if (loading) pageItem { Text("Checking game catalog...") }
+                    else if (failed) pageItem { Text("Game catalog could not be refreshed. Availability is unverified.") }
+                    else if (gameRows.isEmpty()) pageItem { Text("No released games could be found in the loaded catalog.") }
+                    pageItems(gameRows, key = { "game-" + it.app.id }) { row -> StoreBrowseRow(row, screenScope, installActions) { selectedAppId = row.app.id } }
+                    pageItem(key = "games-planned") { Text("Planned games · not released", style = MaterialTheme.typography.titleMedium) }
+                    pageItems(GamesDirectory.plansNotInCatalog(rows ?: emptyList()), key = { "game-plan-" + it.id }) { plan -> UpcomingCard(plan, emptyList()) }
                     item(key = "games-social") { SocialLogoRow(counts = todayCounts, modifier = Modifier.padding(horizontal = 16.dp).testTag("social-footer")) }
                 }
             } else if (updatesSelected) {
-                LazyColumn(Modifier.weight(1f)) { item { StoreUpdatesPanel(rows ?: emptyList(), screenScope, installActions) }; item { SocialLogoRow(counts = todayCounts, modifier = Modifier.padding(horizontal = 16.dp).testTag("social-footer")) } }
+                LazyColumn(Modifier.weight(1f)) { pageTop(); item { StoreUpdatesPanel(rows ?: emptyList(), screenScope, installActions) }; item { SocialLogoRow(counts = todayCounts, modifier = Modifier.padding(horizontal = 16.dp).testTag("social-footer")) } }
             } else {
             LazyColumn(modifier = Modifier.weight(1f).testTag(if (futureSelected) "future-list" else "current-list"), state = listState, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                item(key = "request-entry") { RequestAppEntry() }
-                item(key = "section-controls") {
+                pageTop()
+                pageItem(key = "request-entry") { RequestAppEntry() }
+                pageItem(key = "section-controls") {
                     Column {
             Text(if (futureSelected) "Planned apps. Not released; no download or install. Dates are estimates, not promises." else "Released apps. Download availability is checked for each app.", style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
@@ -457,7 +472,7 @@ fun EcoScreen(
             }
                     }
                 }
-                item(key = "category-controls") {
+                pageItem(key = "category-controls") {
             if (rows != null && !searching && usedCats.size > 1) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (cat == null) Button(onClick = { setCat(null) }) { Text("All", maxLines = 1) } else OutlinedButton(onClick = { setCat(null) }) { Text("All", maxLines = 1) }
@@ -470,9 +485,9 @@ fun EcoScreen(
                 }
                 if (searching) {
                     if (shownRows.isEmpty() && shownUpcoming.isEmpty()) {
-                        item(key = "nomatch") { Text("No app matches \"" + query.trim() + "\".", style = MaterialTheme.typography.bodyMedium) }
+                        pageItem(key = "nomatch") { Text("No app matches \"" + query.trim() + "\".", style = MaterialTheme.typography.bodyMedium) }
                     }
-                    items(mergedEcoEntries(shownRows, shownUpcoming, pendingRoadmap), key = { it.itemKey }) { e ->
+                    pageItems(mergedEcoEntries(shownRows, shownUpcoming, pendingRoadmap), key = { it.itemKey }) { e ->
                         when (e) {
                             is EcoEntry.Live -> StoreBrowseRow(e.row, screenScope, installActions) { selectedAppId = e.row.app.id }
                             is EcoEntry.Soon -> UpcomingCard(e.up, pendingRoadmap)
@@ -485,8 +500,8 @@ fun EcoScreen(
                 if (picked != null) {
                     val inRows = catRows.filter { picked in it.second }.map { it.first }
                     val inUp = catUp.filter { picked in it.second }.map { it.first }
-                    item(key = "cat-head") { Text(picked.label + ": " + (inRows.size + inUp.size) + (if (inRows.size + inUp.size == 1) " app" else " apps") + ". An app can be in more than one group, based on what it does.", style = MaterialTheme.typography.bodyMedium) }
-                    items(mergedEcoEntries(inRows, inUp, pendingRoadmap), key = { it.itemKey }) { e ->
+                    pageItem(key = "cat-head") { Text(picked.label + ": " + (inRows.size + inUp.size) + (if (inRows.size + inUp.size == 1) " app" else " apps") + ". An app can be in more than one group, based on what it does.", style = MaterialTheme.typography.bodyMedium) }
+                    pageItems(mergedEcoEntries(inRows, inUp, pendingRoadmap), key = { it.itemKey }) { e ->
                         when (e) {
                             is EcoEntry.Live -> StoreBrowseRow(e.row, screenScope, installActions) { selectedAppId = e.row.app.id }
                             is EcoEntry.Soon -> UpcomingCard(e.up, pendingRoadmap)
@@ -496,29 +511,29 @@ fun EcoScreen(
                     return@LazyColumn
                 }
                 if (!futureSelected) {
-                item(key = "intro") {
+                pageItem(key = "intro") {
                     Column {
                         Text("All Netra apps in one place. Netra by Prayagi Team.", style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.height(8.dp))
                         Text("Updates are checked automatically when the app list loads.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                item(key = "downloads") { DownloadManagerCard(rows ?: emptyList(), actionScope = screenScope, installActions = installActions) }
-                item(key = "community") { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { AppCommunityLinks("netra-eco") } } }
-                item(key = "festival") { FestivalBannerCard(modifier = Modifier.fillMaxWidth()) }
+                pageItem(key = "downloads") { DownloadManagerCard(rows ?: emptyList(), actionScope = screenScope, installActions = installActions) }
+                pageItem(key = "community") { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { AppCommunityLinks("netra-eco") } } }
+                pageItem(key = "festival") { FestivalBannerCard(modifier = Modifier.fillMaxWidth()) }
                 }
-                if (futureSelected && sectionUpcoming.isEmpty()) item(key = "future-empty") { Text(if (upcomingUnavailable) "Planned apps could not be loaded. Check your connection and retry." else "No planned apps are listed right now.") }
-                items(mergedEcoEntries(sectionRows, sectionUpcoming, pendingRoadmap), key = { it.itemKey }) { e ->
+                if (futureSelected && sectionUpcoming.isEmpty()) pageItem(key = "future-empty") { Text(if (upcomingUnavailable) "Planned apps could not be loaded. Check your connection and retry." else "No planned apps are listed right now.") }
+                pageItems(mergedEcoEntries(sectionRows, sectionUpcoming, pendingRoadmap), key = { it.itemKey }) { e ->
                     when (e) {
                         is EcoEntry.Live -> StoreBrowseRow(e.row, screenScope, installActions) { selectedAppId = e.row.app.id }
                         is EcoEntry.Soon -> UpcomingCard(e.up, pendingRoadmap)
                     }
                 }
                 if (!futureSelected) {
-                item(key = "timespeak") { TimeSpeakCard() }
-                item(key = "usage") { UsageCard() }
-                item(key = "crash") { CrashReportCard() }
-                item(key = "perms") { PermissionsCard(ecoPermissions()) }
+                pageItem(key = "timespeak") { TimeSpeakCard() }
+                pageItem(key = "usage") { UsageCard() }
+                pageItem(key = "crash") { CrashReportCard() }
+                pageItem(key = "perms") { PermissionsCard(ecoPermissions()) }
                 }
                 item(key = "social-footer") { SocialLogoRow(counts = todayCounts, modifier = Modifier.padding(horizontal = 16.dp).testTag("social-footer")) }
             }
@@ -526,6 +541,15 @@ fun EcoScreen(
         }
     }
 }
+}
+
+/** A page row that keeps the 16 dp side margin now that the list runs edge to edge. */
+private fun LazyListScope.pageItem(key: Any? = null, content: @Composable () -> Unit) {
+    item(key = key) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { content() } }
+}
+
+private fun <T> LazyListScope.pageItems(list: List<T>, key: ((T) -> Any)? = null, content: @Composable (T) -> Unit) {
+    items(list, key = key) { entry -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { content(entry) } }
 }
 
 @Composable

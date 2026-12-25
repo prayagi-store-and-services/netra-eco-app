@@ -59,7 +59,8 @@ class EcoActionScreenTest {
             }
         }
         rule.onNodeWithText("Future").performClick()
-        rule.onNodeWithTag("future-list").performScrollToKey("category-controls")
+        // The pinned tab row sits over the top of the list, so the chips are reached below it.
+        rule.onNodeWithTag("future-list").performScrollToKey("section-controls")
         rule.onNodeWithText("Media").assertIsDisplayed().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("future-list").performScrollToKey("cat-head")
