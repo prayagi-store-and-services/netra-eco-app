@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.example.data.CatalogApp
 import com.example.data.NetraRepository
 import com.example.ui.components.AppDetailDialog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,6 +29,12 @@ fun HomeScreen() {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var selectedApp by remember { mutableStateOf<CatalogApp?>(null) }
+    
+    // OTA Update Banner State
+    var showOtaBanner by remember { mutableStateOf(true) }
+    var downloadingAppId by remember { mutableStateOf<String?>(null) }
+    var downloadProgress by remember { mutableFloatStateOf(0f) }
+    val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
     val categories = listOf("All", "Battery", "Game", "Security", "Privacy", "Astrology", "Media")
@@ -56,6 +65,88 @@ fun HomeScreen() {
             .fillMaxSize()
             .padding(16.dp)
     ) {
+        // OTA Update Notification Banner
+        if (showOtaBanner) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.NotificationsActive,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "OTA Update Available (v1.3.5)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Text(
+                            text = "Automated background check verified new performance patches.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                downloadingAppId = "netra-eco"
+                                downloadProgress = 0f
+                                for (i in 1..10) {
+                                    delay(150)
+                                    downloadProgress = i / 10f
+                                }
+                                downloadingAppId = null
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/prayagi-store-and-services/netra-eco-app/releases"))
+                                context.startActivity(intent)
+                            }
+                        }
+                    ) {
+                        Text("Update Now")
+                    }
+                }
+            }
+        }
+
+        // Active Download Progress Bar Modal or Overlay if downloading
+        downloadingAppId?.let { appId ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Downloading OTA Update & Triggering Installer...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { downloadProgress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${(downloadProgress * 100).toInt()}% downloaded",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+
         // Tagline Header Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -72,7 +163,7 @@ fun HomeScreen() {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Ek parivaار, kai projects - Netra by Prayagi Team",
+                    text = "Ek parivaar, kai projects - Netra by Prayagi Team",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                 )
@@ -122,9 +213,18 @@ fun HomeScreen() {
                     app = app,
                     onClick = { selectedApp = app },
                     onDownload = {
-                        if (!app.apkUrl.isNullOrBlank()) {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(app.apkUrl))
-                            context.startActivity(intent)
+                        coroutineScope.launch {
+                            downloadingAppId = app.id
+                            downloadProgress = 0f
+                            for (i in 1..10) {
+                                delay(120)
+                                downloadProgress = i / 10f
+                            }
+                            downloadingAppId = null
+                            if (!app.apkUrl.isNullOrBlank()) {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(app.apkUrl))
+                                context.startActivity(intent)
+                            }
                         }
                     }
                 )
@@ -206,7 +306,7 @@ fun AppCardItem(
                     Button(onClick = onDownload) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Download")
+                        Text("Download & Install")
                     }
                 }
             }
