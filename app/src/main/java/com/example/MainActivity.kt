@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.example.ui.screens.*
+import com.example.ui.theme.NetraAccent
 import com.example.ui.theme.NetraEcosystemTheme
 
 class MainActivity : ComponentActivity() {
@@ -32,7 +33,14 @@ class MainActivity : ComponentActivity() {
             var darkThemeOverride by remember { mutableStateOf<Boolean?>(null) }
             val isDark = darkThemeOverride ?: systemDark
 
-            NetraEcosystemTheme(darkTheme = isDark) {
+            var currentAccent by remember { mutableStateOf(NetraAccent.EcoGreen) }
+            var dynamicColorEnabled by remember { mutableStateOf(true) }
+
+            NetraEcosystemTheme(
+                darkTheme = isDark,
+                dynamicColor = dynamicColorEnabled,
+                accent = currentAccent
+            ) {
                 var currentTab by remember { mutableIntStateOf(0) }
                 val tabs = listOf("Store", "Upcoming", "Roadmap", "Analytics", "Protect", "Settings")
 
@@ -92,7 +100,12 @@ class MainActivity : ComponentActivity() {
                             2 -> RoadmapScreen()
                             3 -> AnalyticsScreen()
                             4 -> ProtectScreen()
-                            5 -> SettingsScreen()
+                            5 -> SettingsScreen(
+                                currentAccent = currentAccent,
+                                onAccentChanged = { currentAccent = it },
+                                dynamicColorEnabled = dynamicColorEnabled,
+                                onDynamicColorChanged = { dynamicColorEnabled = it }
+                            )
                         }
                     }
                 }

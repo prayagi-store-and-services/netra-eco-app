@@ -1,25 +1,31 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled. Share
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.AnalyticsRepository
-import com.example.data.AppAnalytics
 import com.example.data.CrashLog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,27 +34,25 @@ fun AnalyticsScreen() {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedSeverity by remember { mutableStateOf("All") }
-    var selectedVersion by remember { mutableStateOf("All") }
 
     val severities = listOf("All", "Critical", "High", "Medium", "Low")
-    val versions = listOf("All") + AnalyticsRepository.crashLogs.map { it.appVersion }.distinct()
 
-    val filteredLogs = remember(searchQuery, selectedSeverity, selectedVersion) {
+    val filteredLogs = remember(searchQuery, selectedSeverity) {
         AnalyticsRepository.crashLogs.filter { log ->
             val matchesSearch = searchQuery.isBlank() ||
                     log.appName.contains(searchQuery, ignoreCase = true) ||
                     log.message.contains(searchQuery, ignoreCase = true)
 
             val matchesSeverity = selectedSeverity == "All" || log.severity.equals(selectedSeverity, ignoreCase = true)
-            val matchesVersion = selectedVersion == "All" || log.appVersion == selectedVersion
 
-            matchesSearch && matchesSeverity && matchesVersion
+            matchesSearch && matchesSeverity
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         Row(
@@ -69,7 +73,6 @@ fun AnalyticsScreen() {
                 )
             }
 
-            // Export CSV Report Button
             Button(
                 onClick = {
                     val csvData = AnalyticsRepository.exportCsvReport()
@@ -113,6 +116,64 @@ fun AnalyticsScreen() {
                 icon = Icons.Default.Warning,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Interactive Crash Rate Trend Chart Card
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Crash Rate Trend (Past 7 Days)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Daily average telemetry crash rate percentage",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                val primaryColor = MaterialTheme.colorScheme.primary
+                val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                ) {
+                    val points = listOf(0.04f, 0.03f, 0.05f, 0.02f, 0.03f, 0.01f, 0.02f)
+                    val widthStep = size.width / (points.size - 1)
+                    val maxVal = 0.06f
+
+                    val path = Path()
+                    points.forEachIndexed { index, value ->
+                        val x = index * widthStep
+                        val y = size.height - (value / maxVal) * size.height
+                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+
+                    drawPath(
+                        path = path,
+                        color = primaryColor,
+                        style = Stroke(width = 4.dp.toPx())
+                    )
+
+                    points.forEachIndexed { index, value ->
+                        val x = index * widthStep
+                        val y = size.height - (value / maxVal) * size.height
+                        drawCircle(
+                            color = primaryColor,
+                            radius = 6.dp.toPx(),
+                            center = Offset(x, y)
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -165,11 +226,11 @@ fun AnalyticsScreen() {
         Spacer(modifier = Modifier.height(12.dp))
 
         // Telemetry Logs List
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(filteredLogs) { log ->
+            filteredLogs.forEach { log ->
                 CrashLogCard(log = log)
             }
         }
