@@ -77,6 +77,9 @@ class CommunityScreenTest {
             }
         }
         rule.onNodeWithTag("current-list").performScrollToKey("community")
+        rule.onNodeWithText("App website and feedback").assertIsDisplayed()
+        // The header travels with the page now, so it is reached by scrolling back to it.
+        rule.onNodeWithTag("current-list").performScrollToKey("social-header")
         rule.onNodeWithTag("social-header").assertIsDisplayed()
         rule.onNodeWithTag("current-list").performScrollToKey("social-footer")
         rule.onNodeWithTag("social-footer").assertIsDisplayed()
