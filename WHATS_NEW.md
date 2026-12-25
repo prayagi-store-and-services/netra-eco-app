@@ -1,3 +1,9 @@
+# 1.3.5 candidate - Appearance choice and a calmer dark theme (not released)
+
+- New Theme control on the store: System (follow the phone), Light, or Dark. The choice is kept on this phone only.
+- Dark colours are complete now: filled cards, chips and status pills stay readable instead of using light-only greens and yellows.
+- Rounder surfaces and fuller colour roles across the store. No new permission, dependency, endpoint or stored personal data.
+
 ## 1.3.3 - Announcements wait for media
 
 - The clock announcement and Jay Mata Di greeting is skipped while any media is playing, instead of interrupting it.

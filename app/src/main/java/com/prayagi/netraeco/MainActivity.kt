@@ -33,10 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedTextField
@@ -148,7 +150,13 @@ class MainActivity : ComponentActivity() {
         if (TimeSpeakOut.isEnabled(this)) TimeSpeaker.get(this)
         CrashReporter.install(this)
         setContent {
-            NetraTheme { EcoScreen(resumeCount.intValue, currentRequestKey = currentRequest.intValue, requestedAppId = routeAppId.value, onCloseApp = { closeAppPage() }) }
+            val themeContext = applicationContext
+            var themeMode by remember { mutableStateOf(ThemeMode.load(themeContext)) }
+            NetraTheme(themeMode) {
+                EcoScreen(resumeCount.intValue, currentRequestKey = currentRequest.intValue, requestedAppId = routeAppId.value, onCloseApp = { closeAppPage() },
+                    themeMode = themeMode,
+                    onThemeModeChange = { picked -> themeMode = picked; ThemeMode.save(themeContext, picked) })
+            }
         }
     }
 
@@ -215,28 +223,59 @@ private val Teal = Color(0xFF00796B)
 private val TealDark = Color(0xFF004D40)
 
 @Composable
-fun NetraTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun NetraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
+    val dark = mode.isDark(isSystemInDarkTheme())
     val colors = if (RedesignGate.isOn()) {
         if (dark) darkColorScheme(
             primary = Color(0xFFFFB74D), onPrimary = Color(0xFF2B1700),
+            primaryContainer = Color(0xFF4A2F0A), onPrimaryContainer = Color(0xFFFFDCB0),
+            secondary = Color(0xFF9AA8FF), onSecondary = Color(0xFF10173A),
+            secondaryContainer = Color(0xFF2A3260), onSecondaryContainer = Color(0xFFDDE1FF),
+            tertiary = Color(0xFF7FD8C4), onTertiary = Color(0xFF00382E),
             background = Color(0xFF0E1224), surface = Color(0xFF171C33), onSurface = Color(0xFFE8EAF6),
-            surfaceVariant = Color(0xFF232A47)
+            surfaceVariant = Color(0xFF232A47), onSurfaceVariant = Color(0xFFC3C8E8),
+            outline = Color(0xFF6C7398)
         ) else lightColorScheme(
             primary = Color(0xFF283593), onPrimary = Color.White,
+            primaryContainer = Color(0xFFDDE1FF), onPrimaryContainer = Color(0xFF10173A),
+            secondary = Color(0xFF4F5B92), onSecondary = Color.White,
+            secondaryContainer = Color(0xFFE3E6F5), onSecondaryContainer = Color(0xFF1A1C2E),
+            tertiary = Color(0xFF00695C), onTertiary = Color.White,
             background = Color(0xFFF4F5FB), surface = Color.White, onSurface = Color(0xFF1A1C2E),
-            surfaceVariant = Color(0xFFE3E6F5)
+            surfaceVariant = Color(0xFFE3E6F5), onSurfaceVariant = Color(0xFF44485F),
+            outline = Color(0xFF757A94)
         )
     } else if (dark) darkColorScheme(
         primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00201C),
+        primaryContainer = Color(0xFF00453C), onPrimaryContainer = Color(0xFFA7F2E8),
+        secondary = Color(0xFF8FD6CC), onSecondary = Color(0xFF00201C),
+        secondaryContainer = Color(0xFF1E3A36), onSecondaryContainer = Color(0xFFCDEDE7),
+        tertiary = Color(0xFFB4D2A8), onTertiary = Color(0xFF1B3320),
         background = Color(0xFF101414), surface = Color(0xFF182020), onSurface = Color(0xFFE0E6E4),
-        surfaceVariant = Color(0xFF22302E)
+        surfaceVariant = Color(0xFF22302E), onSurfaceVariant = Color(0xFFBCCBC7),
+        outline = Color(0xFF6F827D)
     ) else lightColorScheme(
         primary = Teal, onPrimary = Color.White,
+        primaryContainer = Color(0xFFCBEDE7), onPrimaryContainer = Color(0xFF00201C),
+        secondary = Color(0xFF41695F), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE0EEEB), onSecondaryContainer = Color(0xFF16201E),
+        tertiary = Color(0xFF7A5A00), onTertiary = Color.White,
         background = Color(0xFFF3F7F6), surface = Color.White, onSurface = Color(0xFF16201E),
-        surfaceVariant = Color(0xFFE0EEEB)
+        surfaceVariant = Color(0xFFE0EEEB), onSurfaceVariant = Color(0xFF3F4946),
+        outline = Color(0xFF6F7977)
     )
-    MaterialTheme(colorScheme = com.prayagi.netraeco.festival.festiveScheme(colors), content = content)
+    MaterialTheme(
+        colorScheme = com.prayagi.netraeco.festival.festiveScheme(colors),
+        // Softer, rounder surfaces than the Material 3 defaults, the same treatment as the newer look.
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(8.dp),
+            small = RoundedCornerShape(12.dp),
+            medium = RoundedCornerShape(16.dp),
+            large = RoundedCornerShape(20.dp),
+            extraLarge = RoundedCornerShape(28.dp)
+        ),
+        content = content
+    )
 }
 
 @Composable
@@ -247,7 +286,9 @@ fun EcoScreen(
     selfChecker: suspend (Context) -> Pair<String, LatestRelease?> = { checkSelfUpdate(it) },
     requestedAppId: String? = null,
     onCloseApp: () -> Unit = {},
-    currentRequestKey: Int = 0
+    currentRequestKey: Int = 0,
+    themeMode: ThemeMode = ThemeMode.System,
+    onThemeModeChange: (ThemeMode) -> Unit = {}
 ) {
     val context = LocalContext.current
     val connectivity = remember { context.getSystemService(android.net.ConnectivityManager::class.java) }
@@ -348,7 +389,13 @@ fun EcoScreen(
                 if (gamesSelected) Button(onClick = { gamesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
                 else OutlinedButton(onClick = { gamesSelected = true; updatesSelected = false }, modifier = Modifier.testTag("games-tab")) { Text("Games", maxLines = 1) }
             }
-            if (detailAppId == null) TextButton(onClick = { updatesSelected = !updatesSelected; futureSelected = false; gamesSelected = false }) { Text(if (updatesSelected) "Back to store" else "Updates") }
+            if (detailAppId == null) Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { updatesSelected = !updatesSelected; futureSelected = false; gamesSelected = false }) { Text(if (updatesSelected) "Back to store" else "Updates") }
+                // Appearance choice: follow the device, or hold light or dark for this phone only.
+                OutlinedButton(onClick = { onThemeModeChange(themeMode.next()) }, modifier = Modifier.testTag("theme-toggle")) {
+                    Text("Theme: " + themeMode.label, maxLines = 1)
+                }
+            }
             val sectionRows = if (futureSelected) emptyList() else rows ?: emptyList()
             val sectionUpcoming = if (futureSelected) upcoming else emptyList()
             val searching = query.isNotBlank()
@@ -485,8 +532,21 @@ fun EcoScreen(
 private fun StatusPill(status: Status) {
     val good = status == Status.UpToDate
     val warn = status == Status.UpdateAvailable
-    val bg = when { good -> Color(0xFFD7F0DD); warn -> Color(0xFFFFE9B8); else -> MaterialTheme.colorScheme.surfaceVariant }
-    val fg = when { good -> Color(0xFF1B5E20); warn -> Color(0xFF6D4C00); else -> MaterialTheme.colorScheme.onSurface }
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val bg = when {
+        good && darkSurface -> Color(0xFF1B4D2E)
+        good -> Color(0xFFD7F0DD)
+        warn && darkSurface -> Color(0xFF4A3A10)
+        warn -> Color(0xFFFFE9B8)
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val fg = when {
+        good && darkSurface -> Color(0xFFB6E8C3)
+        good -> Color(0xFF1B5E20)
+        warn && darkSurface -> Color(0xFFFFD98A)
+        warn -> Color(0xFF6D4C00)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     Box(Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp)) {
         Text(statusLabel(status), color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
